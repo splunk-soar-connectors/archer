@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import archer_consts as consts
 from archer_auth import ArcherAPIError, ArcherAuth, ArcherAuthenticationError, ArcherPermissionError
-from archer_soap import ARCHERNS, SOAPNS
+from archer_soap import ARCHERNS, SOAPNS, parse_untrusted_xml
 from archer_utils import ArcherAPISession
 
 
@@ -459,6 +459,33 @@ def test_list_tickets_reports_search_xml_location(connector, monkeypatch):
     assert any(message in entry for entry in connector.messages)
     assert "private-record-marker" not in connector.result.message
     assert all("private-record-marker" not in entry for entry in connector.messages)
+
+
+def test_list_tickets_parses_utf16_declared_search_result(connector, monkeypatch):
+    connector.config = {**connector.config, **PASSWORD_CONFIG, "auth_type": consts.ARCHER_AUTH_PASSWORD}
+    connector.stored_state = {"session_token": "encrypted:cached-session"}
+    assert connector.initialize() == 0
+    connector.action_id = "list_tickets"
+    monkeypatch.setattr(connector.proxy, "get_fieldId_for_app_and_name", Mock(return_value=2))
+    monkeypatch.setattr(connector.proxy, "get_moduleid", Mock(return_value=1))
+    monkeypatch.setattr(connector.proxy, "_get_field_id_map", Mock(return_value={2: "Title", 3: "Status"}))
+    result_xml = (
+        '<?xml version="1.0" encoding="utf-16"?>'
+        '<Records><Record><Field id="2" type="1">Café</Field><Field id="3" type="1">Open</Field></Record></Records>'
+    )
+    request = Mock(return_value=soap_response("ExecuteSearch", result_xml))
+    monkeypatch.setattr(requests, "post", request)
+
+    params = {"application": "Incidents", "name_field": "Title", "search_value": "INC-7", "max_results": 1}
+    assert connector.handle_action(params) == 0
+    assert connector.result.summary == {"records_found": 1}
+    assert connector.result.data[0]["Field"][0]["#text"] == "Café"
+    request.assert_called_once()
+
+
+def test_xml_parser_honors_encoding_of_response_bytes():
+    payload = '<?xml version="1.0" encoding="utf-16"?><Result>Café</Result>'.encode("utf-16")
+    assert parse_untrusted_xml(payload).getroot().text == "Café"
 
 
 ACTION_PARAMS = [
