@@ -47,13 +47,17 @@ RESPONSE_CHUNK_BYTES = 64 * 1024
 
 
 def parse_untrusted_xml(xml_data):
+    encoding = None
     if isinstance(xml_data, str):
-        xml_data = xml_data.encode("utf-8")
+        # The SOAP parser already decoded this text. Match the encoding of the new bytes.
+        encoding = "utf-8"
+        xml_data = xml_data.encode(encoding)
     if len(xml_data) > MAX_XML_RESPONSE_BYTES:
         raise ValueError("Archer XML response exceeds the 10 MiB safety limit")
     if b"<!DOCTYPE" in xml_data.upper():
         raise ValueError("Archer XML responses must not contain a DTD")
     parser = etree.XMLParser(
+        encoding=encoding,
         resolve_entities=False,
         no_network=True,
         load_dtd=False,
