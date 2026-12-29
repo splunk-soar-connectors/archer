@@ -26,14 +26,12 @@ import pytest  # pylint: disable=import-error
 import requests
 from lxml import etree
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import archer_consts as consts
 from archer_auth import ArcherAPIError, ArcherAuth, ArcherAuthenticationError, ArcherPermissionError
 from archer_soap import ARCHERNS, SOAPNS, parse_untrusted_xml
 from archer_utils import ArcherAPISession
-
 
 PAT_CONFIG = {"auth_type": consts.ARCHER_AUTH_PAT, "personal_access_token": "customer-test-pat"}
 PASSWORD_CONFIG = {

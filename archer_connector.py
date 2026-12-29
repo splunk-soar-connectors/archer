@@ -956,7 +956,7 @@ class ArcherConnector(BaseConnector):
                 temp_groups_list = groups.split(",")
                 for value in temp_groups_list:
                     strip_group_value = value.strip()
-                    if "" == strip_group_value:
+                    if strip_group_value == "":
                         return action_result.set_status(
                             phantom.APP_ERROR, "Please provide valid value of groups."
                         )
@@ -967,7 +967,7 @@ class ArcherConnector(BaseConnector):
                 temp_users_list = users.split(",")
                 for value in temp_users_list:
                     strip_user_value = value.strip()
-                    if "" == strip_user_value:
+                    if strip_user_value == "":
                         return action_result.set_status(
                             phantom.APP_ERROR, "Please provide valid value of users."
                         )
@@ -1221,7 +1221,7 @@ if __name__ == "__main__":
                 login_url, verify=verify, data=data, headers=headers, timeout=consts.DEFAULT_TIMEOUT
             )
             session_id = r2.cookies["sessionid"]
-        except Exception as e:
+        except Exception:
             print("Unable to authenticate to Splunk SOAR for standalone testing")
             sys.exit(1)
 

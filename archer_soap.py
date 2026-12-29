@@ -21,7 +21,6 @@ from lxml import etree
 import archer_consts
 from archer_auth import ArcherAPIError, ArcherPermissionError, request_failure_reason
 
-
 SOAPNS = "http://schemas.xmlsoap.org/soap/envelope/"
 XSINS = "http://www.w3.org/2001/XMLSchema-instance"
 XSDNS = "http://www.w3.org/2001/XMLSchema"
