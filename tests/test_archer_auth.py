@@ -36,7 +36,10 @@ from archer_utils import ArcherAPISession
 
 
 PAT_CONFIG = {"auth_type": consts.ARCHER_AUTH_PAT, "personal_access_token": "customer-test-pat"}
-PASSWORD_CONFIG = {"username": "service-user", "password": "login-password"}  # pragma: allowlist secret
+PASSWORD_CONFIG = {
+    "username": "service-user",
+    "password": "login-password",  # pragma: allowlist secret
+}
 
 
 def http_response(body, status=200):
@@ -70,7 +73,15 @@ def api_session(config=None, token=None, domain="DOMAIN"):
     auth = ArcherAuth(config or PAT_CONFIG)
     auth.session_token = token
     connector = SimpleNamespace(auth=auth, error_print=Mock())
-    return ArcherAPISession("https://archer.example", "service-user", "login-password", "Default", domain, True, connector)
+    return ArcherAPISession(
+        "https://archer.example",
+        "service-user",
+        "login-password",
+        "Default",
+        domain,
+        True,
+        connector,
+    )
 
 
 def test_default_mode_and_transport_selection():
@@ -81,7 +92,11 @@ def test_default_mode_and_transport_selection():
     assert auth.headers("rest") == {"Authorization": 'Archer session-id="cached-session"'}
     pat = ArcherAuth({**PAT_CONFIG, **PASSWORD_CONFIG})
     pat.session_token = "stale-session"
-    assert pat.headers("rest") == pat.headers("soap") == {"Authorization": 'Archer session-id="customer-test-pat"'}
+    assert (
+        pat.headers("rest")
+        == pat.headers("soap")
+        == {"Authorization": 'Archer session-id="customer-test-pat"'}
+    )
 
 
 @pytest.mark.parametrize(
@@ -106,14 +121,21 @@ def test_rest_pat_headers_payload_and_timeout(monkeypatch, method):
     response = http_response('{"IsSuccessful":true}')
     request = Mock(return_value=response)
     monkeypatch.setattr(requests, method, request)
-    assert json.loads(session._rest_call("/api/core/content/", method, {"Content": {"Id": 1}}))["IsSuccessful"]
-    assert request.call_args.kwargs["headers"]["Authorization"] == 'Archer session-id="customer-test-pat"'
+    assert json.loads(session._rest_call("/api/core/content/", method, {"Content": {"Id": 1}}))[
+        "IsSuccessful"
+    ]
+    assert (
+        request.call_args.kwargs["headers"]["Authorization"]
+        == 'Archer session-id="customer-test-pat"'
+    )
     assert request.call_args.kwargs["json"] == {"Content": {"Id": 1}}
     assert request.call_args.kwargs["timeout"] == consts.DEFAULT_TIMEOUT
     response.close.assert_called_once()
 
 
-@pytest.mark.parametrize("status,error", [(401, ArcherAuthenticationError), (403, ArcherPermissionError)])
+@pytest.mark.parametrize(
+    "status,error", [(401, ArcherAuthenticationError), (403, ArcherPermissionError)]
+)
 def test_rest_pat_rejection_does_not_login_or_retry(monkeypatch, status, error):
     session = api_session()
     request = Mock(return_value=http_response("rejected", status))
@@ -140,13 +162,20 @@ def test_rest_password_renews_once(monkeypatch, second_status):
         assert session._rest_call("/api/core/system/application") == "[]"
     login.assert_called_once()
     assert request.call_count == 2
-    assert request.call_args_list[1].kwargs["headers"]["Authorization"] == 'Archer session-id="renewed-session"'
+    assert (
+        request.call_args_list[1].kwargs["headers"]["Authorization"]
+        == 'Archer session-id="renewed-session"'
+    )
 
 
 @pytest.mark.parametrize(
     "method,args,result",
     [
-        ("find_group", ["analysts"], "<Groups><Group><Name>analysts</Name><Id>2</Id></Group></Groups>"),
+        (
+            "find_group",
+            ["analysts"],
+            "<Groups><Group><Name>analysts</Name><Id>2</Id></Group></Groups>",
+        ),
         ("find_user", ["analyst"], "2"),
         ("find_domain_user", ["analyst"], "2"),
         ("find_records", [1, "Incidents", 2, "Title", "example"], "<Records/>"),
@@ -191,7 +220,11 @@ def test_pat_soap_auth_fault_never_renews(monkeypatch, status):
 @pytest.mark.parametrize("status", [200, 500])
 def test_non_auth_soap_fault_is_not_an_empty_search(monkeypatch, status):
     session = api_session()
-    monkeypatch.setattr(requests, "post", Mock(return_value=soap_fault("Access denied to customer-test-pat", status)))
+    monkeypatch.setattr(
+        requests,
+        "post",
+        Mock(return_value=soap_fault("Access denied to customer-test-pat", status)),
+    )
     with pytest.raises(ArcherAPIError) as error:
         session.asoap.find_records(1, "Incidents", 2, "Title", None)
     assert "SOAP fault" in str(error.value)
@@ -203,7 +236,9 @@ def test_non_auth_soap_fault_is_not_an_empty_search(monkeypatch, status):
 @pytest.mark.parametrize("domain", [None, "DOMAIN"])
 def test_soap_password_renewal_replaces_body_once(monkeypatch, second_invalid, domain):
     session = api_session(PASSWORD_CONFIG, "old-session", domain)
-    login_method = "CreateDomainUserSessionFromInstance" if domain else "CreateUserSessionFromInstance"
+    login_method = (
+        "CreateDomainUserSessionFromInstance" if domain else "CreateUserSessionFromInstance"
+    )
     observed = []
 
     def request(url, **kwargs):
@@ -243,7 +278,10 @@ def test_network_errors_return_controlled_messages(monkeypatch):
     failure = requests.ConnectionError("Failed customer-test-pat login-password")
     monkeypatch.setattr(requests, "get", Mock(side_effect=failure))
     monkeypatch.setattr(requests, "post", Mock(side_effect=failure))
-    for operation in (lambda: session._rest_call("/api/core/system/application"), lambda: session.asoap.find_user("analyst")):
+    for operation in (
+        lambda: session._rest_call("/api/core/system/application"),
+        lambda: session.asoap.find_user("analyst"),
+    ):
         with pytest.raises(ArcherAPIError) as error:
             operation()
         assert "could not connect" in str(error.value)
@@ -255,7 +293,11 @@ def test_network_errors_return_controlled_messages(monkeypatch):
 def connector(monkeypatch):
     class BaseConnector:
         def __init__(self):
-            self.config = {**PAT_CONFIG, "endpoint_url": "https://archer.example", "instance_name": "Default"}
+            self.config = {
+                **PAT_CONFIG,
+                "endpoint_url": "https://archer.example",
+                "instance_name": "Default",
+            }
             self.stored_state = {}
             self.messages = []
             self.action_id = None
@@ -346,7 +388,9 @@ def connector(monkeypatch):
         "encryption_helper": encryption,
     }.items():
         monkeypatch.setitem(sys.modules, name, module)
-    spec = importlib.util.spec_from_file_location("archer_connector", Path(__file__).resolve().parents[1] / "archer_connector.py")
+    spec = importlib.util.spec_from_file_location(
+        "archer_connector", Path(__file__).resolve().parents[1] / "archer_connector.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     instance = module.ArcherConnector()
@@ -356,17 +400,27 @@ def connector(monkeypatch):
 
 
 def test_pat_clears_legacy_session_without_decryption_or_secret_persistence(connector):
-    connector.stored_state = {"session_token": "encrypted:old-session", "Incidents": {"max_content_id": 9}}
+    connector.stored_state = {
+        "session_token": "encrypted:old-session",
+        "Incidents": {"max_content_id": 9},
+    }
     assert connector.initialize() == 0
     connector.finalize()
     connector.encryption.decrypt.assert_not_called()
     connector.encryption.encrypt.assert_not_called()
-    assert connector.stored_state == {"auth_type": consts.ARCHER_AUTH_PAT, "Incidents": {"max_content_id": 9}}
+    assert connector.stored_state == {
+        "auth_type": consts.ARCHER_AUTH_PAT,
+        "Incidents": {"max_content_id": 9},
+    }
     assert "customer-test-pat" not in json.dumps(connector.stored_state)
 
 
 def test_existing_password_asset_retains_encrypted_session(connector):
-    connector.config = {**connector.config, **PASSWORD_CONFIG, "auth_type": consts.ARCHER_AUTH_PASSWORD}
+    connector.config = {
+        **connector.config,
+        **PASSWORD_CONFIG,
+        "auth_type": consts.ARCHER_AUTH_PASSWORD,
+    }
     connector.stored_state = {"session_token": "encrypted:cached-session"}
     assert connector.initialize() == 0
     assert connector.auth.token == "cached-session"
@@ -375,8 +429,15 @@ def test_existing_password_asset_retains_encrypted_session(connector):
 
 
 def test_switch_from_pat_to_password_starts_new_session(connector, monkeypatch):
-    connector.config = {**connector.config, **PASSWORD_CONFIG, "auth_type": consts.ARCHER_AUTH_PASSWORD}
-    connector.stored_state = {"auth_type": consts.ARCHER_AUTH_PAT, "session_token": "encrypted:stale-session"}
+    connector.config = {
+        **connector.config,
+        **PASSWORD_CONFIG,
+        "auth_type": consts.ARCHER_AUTH_PASSWORD,
+    }
+    connector.stored_state = {
+        "auth_type": consts.ARCHER_AUTH_PAT,
+        "session_token": "encrypted:stale-session",
+    }
     request = Mock(return_value=soap_response("CreateUserSessionFromInstance", "new-session"))
     monkeypatch.setattr(requests, "post", request)
     assert connector.initialize() == 0
@@ -424,7 +485,10 @@ def test_connectivity_requires_actual_soap_result(monkeypatch):
     "lookup_error, message",
     [
         (None, "The requested search field was not found in the Archer application"),
-        (KeyError("private-field-marker"), "Archer search field lookup failed. Archer returned data in an unexpected format"),
+        (
+            KeyError("private-field-marker"),
+            "Archer search field lookup failed. Archer returned data in an unexpected format",
+        ),
     ],
 )
 def test_list_tickets_reports_field_lookup_error(connector, monkeypatch, lookup_error, message):
@@ -433,7 +497,11 @@ def test_list_tickets_reports_field_lookup_error(connector, monkeypatch, lookup_
     lookup = Mock(return_value=None, side_effect=lookup_error)
     monkeypatch.setattr(connector.proxy, "get_fieldId_for_app_and_name", lookup)
 
-    params = {"application": "Incidents", "name_field": "private-field-marker", "search_value": "INC-7"}
+    params = {
+        "application": "Incidents",
+        "name_field": "private-field-marker",
+        "search_value": "INC-7",
+    }
     assert connector.handle_action(params) == 1
     lookup.assert_called_once_with("Incidents", "private-field-marker")
     assert connector.result.message.endswith(message)
@@ -442,16 +510,27 @@ def test_list_tickets_reports_field_lookup_error(connector, monkeypatch, lookup_
 
 
 def test_list_tickets_reports_search_xml_location(connector, monkeypatch):
-    connector.config = {**connector.config, **PASSWORD_CONFIG, "auth_type": consts.ARCHER_AUTH_PASSWORD}
+    connector.config = {
+        **connector.config,
+        **PASSWORD_CONFIG,
+        "auth_type": consts.ARCHER_AUTH_PASSWORD,
+    }
     connector.stored_state = {"session_token": "encrypted:cached-session"}
     assert connector.initialize() == 0
     connector.action_id = "list_tickets"
     monkeypatch.setattr(connector.proxy, "get_moduleid", Mock(return_value=1))
     monkeypatch.setattr(connector.proxy, "_get_field_id_map", Mock(return_value={2: "Title"}))
-    request = Mock(return_value=soap_response("ExecuteSearch", "<Records><private-record-marker></Records>"))
+    request = Mock(
+        return_value=soap_response("ExecuteSearch", "<Records><private-record-marker></Records>")
+    )
     monkeypatch.setattr(requests, "post", request)
 
-    params = {"application": "Incidents", "name_field": "2", "search_value": "INC-7", "max_results": 1}
+    params = {
+        "application": "Incidents",
+        "name_field": "2",
+        "search_value": "INC-7",
+        "max_results": 1,
+    }
     assert connector.handle_action(params) == 1
     request.assert_called_once()
     message = "Archer ExecuteSearch returned invalid result XML at line 1, column"
@@ -462,13 +541,19 @@ def test_list_tickets_reports_search_xml_location(connector, monkeypatch):
 
 
 def test_list_tickets_parses_utf16_declared_search_result(connector, monkeypatch):
-    connector.config = {**connector.config, **PASSWORD_CONFIG, "auth_type": consts.ARCHER_AUTH_PASSWORD}
+    connector.config = {
+        **connector.config,
+        **PASSWORD_CONFIG,
+        "auth_type": consts.ARCHER_AUTH_PASSWORD,
+    }
     connector.stored_state = {"session_token": "encrypted:cached-session"}
     assert connector.initialize() == 0
     connector.action_id = "list_tickets"
     monkeypatch.setattr(connector.proxy, "get_fieldId_for_app_and_name", Mock(return_value=2))
     monkeypatch.setattr(connector.proxy, "get_moduleid", Mock(return_value=1))
-    monkeypatch.setattr(connector.proxy, "_get_field_id_map", Mock(return_value={2: "Title", 3: "Status"}))
+    monkeypatch.setattr(
+        connector.proxy, "_get_field_id_map", Mock(return_value={2: "Title", 3: "Status"})
+    )
     result_xml = (
         '<?xml version="1.0" encoding="utf-16"?>'
         '<Records><Record><Field id="2" type="1">Café</Field><Field id="3" type="1">Open</Field></Record></Records>'
@@ -476,7 +561,12 @@ def test_list_tickets_parses_utf16_declared_search_result(connector, monkeypatch
     request = Mock(return_value=soap_response("ExecuteSearch", result_xml))
     monkeypatch.setattr(requests, "post", request)
 
-    params = {"application": "Incidents", "name_field": "Title", "search_value": "INC-7", "max_results": 1}
+    params = {
+        "application": "Incidents",
+        "name_field": "Title",
+        "search_value": "INC-7",
+        "max_results": 1,
+    }
     assert connector.handle_action(params) == 0
     assert connector.result.summary == {"records_found": 1}
     assert connector.result.data[0]["Field"][0]["#text"] == "Café"
@@ -491,19 +581,27 @@ def test_xml_parser_honors_encoding_of_response_bytes():
 ACTION_PARAMS = [
     ("test_asset_connectivity", {}),
     ("create_ticket", {"application": "Incidents", "json_string": '{"Title":"example"}'}),
-    ("update_ticket", {"application": "Incidents", "content_id": 1, "field_id": 2, "value": "example"}),
+    (
+        "update_ticket",
+        {"application": "Incidents", "content_id": 1, "field_id": 2, "value": "example"},
+    ),
     ("get_ticket", {"application": "Incidents", "content_id": 1}),
     ("list_tickets", {"application": "Incidents"}),
     ("create_attachment", {"vault_id": "example"}),
     ("get_report", {"guid": "report-guid"}),
     ("on_poll", {}),
     ("assign_ticket", {"application": "Incidents", "content_id": 1, "field_id": 5, "users": "3"}),
-    ("attach_alert", {"application": "Incidents", "content_id": 1, "field_id": 3, "security_alert_id": "4"}),
+    (
+        "attach_alert",
+        {"application": "Incidents", "content_id": 1, "field_id": 3, "security_alert_id": "4"},
+    ),
 ]
 
 
 @pytest.mark.parametrize("action_id,param", ACTION_PARAMS)
-def test_all_actions_report_pat_rejection_without_login(connector, monkeypatch, tmp_path, action_id, param):
+def test_all_actions_report_pat_rejection_without_login(
+    connector, monkeypatch, tmp_path, action_id, param
+):
     get = Mock(side_effect=lambda *args, **kwargs: http_response("rejected", 401))
     post = Mock(side_effect=lambda *args, **kwargs: http_response("rejected", 401))
     put = Mock(side_effect=lambda *args, **kwargs: http_response("rejected", 401))
@@ -512,7 +610,11 @@ def test_all_actions_report_pat_rejection_without_login(connector, monkeypatch, 
     monkeypatch.setattr(requests, "put", put)
     attachment = tmp_path / "attachment.txt"
     attachment.write_text("example")
-    connector.test_module.vault.vault_info.return_value = (True, "", [{"path": str(attachment), "name": "attachment.txt"}])
+    connector.test_module.vault.vault_info.return_value = (
+        True,
+        "",
+        [{"path": str(attachment), "name": "attachment.txt"}],
+    )
     connector.config["cef_mapping"] = '{"application":"Incidents","tracking":"Tracking ID"}'
     connector.stored_state = {"Incidents": {"max_content_id": 9}}
     assert connector.initialize() == 0
@@ -532,7 +634,11 @@ def test_all_actions_report_pat_rejection_without_login(connector, monkeypatch, 
 
 def test_password_login_guards_in_pat_mode():
     session = api_session()
-    for login in (session.get_token, session.asoap._authenticate, session.asoap._domain_user_authenticate):
+    for login in (
+        session.get_token,
+        session.asoap._authenticate,
+        session.asoap._domain_user_authenticate,
+    ):
         with pytest.raises(ArcherAPIError, match="Password login is unavailable"):
             login()
 
@@ -541,16 +647,45 @@ def test_password_login_guards_in_pat_mode():
     "action_id,param",
     [
         *ACTION_PARAMS,
-        ("get_ticket", {"application": "Incidents", "name_field": "Tracking ID", "name_value": "INC-7"}),
-        ("update_ticket", {"application": "Incidents", "name_field": "Tracking ID", "name_value": "INC-7", "field_id": 2, "value": "example"}),
-        ("assign_ticket", {"application": "Incidents", "name_field": "Tracking ID", "name_value": "INC-7", "field_id": 5, "users": "3"}),
+        (
+            "get_ticket",
+            {"application": "Incidents", "name_field": "Tracking ID", "name_value": "INC-7"},
+        ),
+        (
+            "update_ticket",
+            {
+                "application": "Incidents",
+                "name_field": "Tracking ID",
+                "name_value": "INC-7",
+                "field_id": 2,
+                "value": "example",
+            },
+        ),
+        (
+            "assign_ticket",
+            {
+                "application": "Incidents",
+                "name_field": "Tracking ID",
+                "name_value": "INC-7",
+                "field_id": 5,
+                "users": "3",
+            },
+        ),
         (
             "attach_alert",
-            {"application": "Incidents", "name_field": "Tracking ID", "name_value": "INC-7", "field_id": 3, "security_alert_id": "4"},
+            {
+                "application": "Incidents",
+                "name_field": "Tracking ID",
+                "name_value": "INC-7",
+                "field_id": 3,
+                "security_alert_id": "4",
+            },
         ),
     ],
 )
-def test_all_actions_complete_using_pat_on_both_transports(connector, monkeypatch, tmp_path, action_id, param):
+def test_all_actions_complete_using_pat_on_both_transports(
+    connector, monkeypatch, tmp_path, action_id, param
+):
     fields = [
         {"Id": 2, "Name": "Title", "Type": 1, "LevelId": 10},
         {"Id": 3, "Name": "Security Alerts", "Type": 23, "LevelId": 10},
@@ -567,7 +702,9 @@ def test_all_actions_complete_using_pat_on_both_transports(connector, monkeypatc
             assert kwargs["timeout"] == 30
             operation = etree.fromstring(kwargs["data"]).find(f"{{{SOAPNS}}}Body")[0]
             method = etree.QName(operation).localname
-            assert operation.xpath("./*[local-name()='sessionToken']/text()") == ["customer-test-pat"]
+            assert operation.xpath("./*[local-name()='sessionToken']/text()") == [
+                "customer-test-pat"
+            ]
             assert "SessionFromInstance" not in method
             if method == "LookupGroup":
                 result = "<Groups/>"
@@ -593,14 +730,22 @@ def test_all_actions_complete_using_pat_on_both_transports(connector, monkeypatc
         if "json" in kwargs:
             json.dumps(kwargs["json"])
         if url.endswith("/system/application"):
-            body = [{"IsSuccessful": True, "RequestedObject": {"Id": 1, "Name": "Incidents", "Alias": "incidents"}}]
+            body = [
+                {
+                    "IsSuccessful": True,
+                    "RequestedObject": {"Id": 1, "Name": "Incidents", "Alias": "incidents"},
+                }
+            ]
         elif "/system/level/module/" in url:
             body = [{"IsSuccessful": True, "RequestedObject": {"Id": 10}}]
         elif "/fielddefinition/level/" in url:
             body = [{"IsSuccessful": True, "RequestedObject": field} for field in fields]
         elif "/fielddefinition/" in url:
             field_id = int(url.rsplit("/", 1)[1])
-            body = {"IsSuccessful": True, "RequestedObject": next(field for field in fields if field["Id"] == field_id)}
+            body = {
+                "IsSuccessful": True,
+                "RequestedObject": next(field for field in fields if field["Id"] == field_id),
+            }
         elif url.endswith("/content/attachment"):
             body = {"IsSuccessful": True, "RequestedObject": {"Id": 8}}
         elif url.endswith("/content/"):
@@ -614,8 +759,14 @@ def test_all_actions_complete_using_pat_on_both_transports(connector, monkeypatc
         monkeypatch.setattr(requests, method, request)
     attachment = tmp_path / "attachment.txt"
     attachment.write_text("example")
-    connector.test_module.vault.vault_info.return_value = (True, "", [{"path": str(attachment), "name": "attachment.txt"}])
-    connector.config["cef_mapping"] = '{"application":"Incidents","tracking":"Tracking ID","Title":"message"}'
+    connector.test_module.vault.vault_info.return_value = (
+        True,
+        "",
+        [{"path": str(attachment), "name": "attachment.txt"}],
+    )
+    connector.config["cef_mapping"] = (
+        '{"application":"Incidents","tracking":"Tracking ID","Title":"message"}'
+    )
     containers, artifacts = [], []
     connector.save_container = lambda container: (containers.append(container) or 0, "", 1)
     connector.save_artifact = lambda artifact: (artifacts.append(artifact) or 0, "", 1)

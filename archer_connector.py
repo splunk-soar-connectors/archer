@@ -91,7 +91,9 @@ class ArcherConnector(BaseConnector):
         if self.auth:
             self._state.pop(consts.ARCHER_SESSION_TOKEN, None)
             if not self.auth.is_pat and self.auth.session_token:
-                self._state[consts.ARCHER_SESSION_TOKEN] = self.encrypt_state(self.auth.session_token, consts.ARCHER_SESSION_TOKEN)
+                self._state[consts.ARCHER_SESSION_TOKEN] = self.encrypt_state(
+                    self.auth.session_token, consts.ARCHER_SESSION_TOKEN
+                )
         self.save_state(self._state)
         return phantom.APP_SUCCESS
 
@@ -130,18 +132,24 @@ class ArcherConnector(BaseConnector):
         config = self.get_config()
 
         if "cef_mapping" not in config:
-            return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_CEF_MAPPING_REQUIRED)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.ARCHER_ERR_CEF_MAPPING_REQUIRED
+            )
 
         try:
             cef_mapping = json.loads(config.get("cef_mapping"))
         except Exception as e:
             err = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"CEF Mapping JSON is not valid: {err}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"CEF Mapping JSON is not valid: {err}"
+            )
 
         cef_mapping = dict([(k.lower(), v) for k, v in list(cef_mapping.items())])
 
         if not cef_mapping.get("application"):
-            return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_APPLICATION_NOT_PROVIDED)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.ARCHER_ERR_APPLICATION_NOT_PROVIDED
+            )
 
         application = cef_mapping.pop("application")
 
@@ -156,13 +164,19 @@ class ArcherConnector(BaseConnector):
             max_records = param.get("container_count")
             sort_type = consts.ARCHER_SORT_TYPE_DESCENDING
 
-        self.save_progress(f"Polling Archer for {max_records} new records after {max_content_id}...")
+        self.save_progress(
+            f"Polling Archer for {max_records} new records after {max_content_id}..."
+        )
 
         if not cef_mapping.get("tracking"):
-            return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_TRACKING_ID_NOT_PROVIDED)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.ARCHER_ERR_TRACKING_ID_NOT_PROVIDED
+            )
         tracking_id_field = cef_mapping.pop("tracking")
 
-        self.proxy.excluded_fields = [x.lower().strip() for x in config.get("exclude_fields", "").split(",")]
+        self.proxy.excluded_fields = [
+            x.lower().strip() for x in config.get("exclude_fields", "").split(",")
+        ]
 
         # Offset pages are not a stable checkpoint because records can be
         # deleted or reordered while a scan is running. Keep the candidate set
@@ -211,7 +225,9 @@ class ArcherConnector(BaseConnector):
                 break
             previous_fingerprint = fingerprint
             if attempt < self.POLLING_STABILITY_ATTEMPTS:
-                self.send_progress("Archer results changed or require confirmation; rescanning before checkpointing")
+                self.send_progress(
+                    "Archer results changed or require confirmation; rescanning before checkpointing"
+                )
         else:
             return action_result.set_status(
                 phantom.APP_ERROR,
@@ -249,7 +265,9 @@ class ArcherConnector(BaseConnector):
             c["data"]["archer_url"] = c["data"]["archer_url"][3]
             c["data"]["archer_content_id"] = int(rec["@contentId"])
             c["source_data_identifier"] = '{}@"{}"/{}'.format(
-                c["data"]["archer_content_id"], c["data"]["archer_instance"], c["data"]["archer_url"]
+                c["data"]["archer_content_id"],
+                c["data"]["archer_instance"],
+                c["data"]["archer_url"],
             )
             c["data"]["raw"] = dict(rec)
 
@@ -311,8 +329,12 @@ class ArcherConnector(BaseConnector):
         if not self.proxy:
             ep, user, pwd, instance, users_domain = self._get_proxy_args()
             verify = self.get_config().get("verify_ssl", True)
-            self.debug_print(f"New Archer API session at ep:{ep}, authentication:{self.auth.mode}, verify:{verify}")
-            self.proxy = archer_utils.ArcherAPISession(ep, user, pwd, instance, users_domain, verify, self)
+            self.debug_print(
+                f"New Archer API session at ep:{ep}, authentication:{self.auth.mode}, verify:{verify}"
+            )
+            self.proxy = archer_utils.ArcherAPISession(
+                ep, user, pwd, instance, users_domain, verify, self
+            )
             archer_utils.W = self.debug_print
         return self.proxy
 
@@ -335,7 +357,9 @@ class ArcherConnector(BaseConnector):
             self.debug_print(f"Exception during archer test: {err}")
             self.save_progress("Archer authentication test failed")
             self.save_progress(err)
-            self.save_progress("Please verify the URL, selected authentication configuration, and Archer permissions")
+            self.save_progress(
+                "Please verify the URL, selected authentication configuration, and Archer permissions"
+            )
             return action_result.set_status(phantom.APP_ERROR, "Test Connectivity failed")
         self.send_progress("Archer authentication test... SUCCESS")
         msg = consts.ARCHER_SUCC_CONFIGURATION
@@ -396,7 +420,9 @@ class ArcherConnector(BaseConnector):
             cid = self.proxy.create_record(app, mapping)
         except Exception as e:
             err = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to create Archer record {err}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to create Archer record {err}"
+            )
 
         if cid:
             self.save_progress(f"Created Archer record {cid}")
@@ -440,12 +466,17 @@ class ArcherConnector(BaseConnector):
         except:
             return action_result.set_status(phantom.APP_ERROR, "Please provide a valid content ID")
         if fid and not value:
-            return action_result.set_status(phantom.APP_ERROR, "Value paramter is mandatory if field id is mentioned")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Value paramter is mandatory if field id is mentioned"
+            )
         if not cid:
             if nfid and nfv:
                 cid = self.proxy.get_content_id(app, nfid, nfv)
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Either content ID or both name field and name value are mandatory")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Either content ID or both name field and name value are mandatory",
+                )
             if not cid:
                 return action_result.set_status(
                     phantom.APP_ERROR,
@@ -455,7 +486,9 @@ class ArcherConnector(BaseConnector):
         action_result.update_summary({"content_id": cid})
 
         if self.proxy.get_levelId_for_app(app) is None:
-            action_result.set_status(phantom.APP_ERROR, f"Error: Could not identify application {app}")
+            action_result.set_status(
+                phantom.APP_ERROR, f"Error: Could not identify application {app}"
+            )
         else:
             pur = False
             if json_string:
@@ -489,7 +522,10 @@ class ArcherConnector(BaseConnector):
                 self.save_progress("Get Content ID...")
                 cid = self.proxy.get_content_id(app, nfid, nfv)
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Either content ID or both name field and name value are mandatory")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Either content ID or both name field and name value are mandatory",
+                )
             if not cid:
                 return action_result.set_status(
                     phantom.APP_ERROR,
@@ -508,7 +544,9 @@ class ArcherConnector(BaseConnector):
         except ArcherAPIError:
             raise
         except Exception:
-            action_result.set_status(phantom.APP_ERROR, f"Given content_id not found in '{app}' application")
+            action_result.set_status(
+                phantom.APP_ERROR, f"Given content_id not found in '{app}' application"
+            )
 
         return action_result.get_status()
 
@@ -517,14 +555,22 @@ class ArcherConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer() or isinstance(parameter, float):
-                    return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)
+                    ), None
                 parameter = int(parameter)
             except:
-                return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)
+                ), None
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_NON_NEGATIVE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.ARCHER_ERR_NON_NEGATIVE.format(key)
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)
+                ), None
         return phantom.APP_SUCCESS, parameter
 
     def validate_result_filters(self, action_result, param):
@@ -549,7 +595,8 @@ class ArcherConnector(BaseConnector):
         if results_filter_operator:
             if results_filter_operator.lower() not in consts.ARCHER_OPERATOR_VALUELIST:
                 action_result.set_status(
-                    phantom.APP_ERROR, f"Please enter a valid value for results_filter_operator from {consts.ARCHER_OPERATOR_VALUELIST}"
+                    phantom.APP_ERROR,
+                    f"Please enter a valid value for results_filter_operator from {consts.ARCHER_OPERATOR_VALUELIST}",
                 )
                 return phantom.APP_ERROR, param
             else:
@@ -560,7 +607,8 @@ class ArcherConnector(BaseConnector):
         if results_filter_equality:
             if results_filter_equality.lower() not in consts.ARCHER_EQUALITY_VALUELIST:
                 action_result.set_status(
-                    phantom.APP_ERROR, f"Please enter a valid value for results_filter_equality from {consts.ARCHER_EQUALITY_VALUELIST}"
+                    phantom.APP_ERROR,
+                    f"Please enter a valid value for results_filter_equality from {consts.ARCHER_EQUALITY_VALUELIST}",
                 )
                 return phantom.APP_ERROR, param
             else:
@@ -570,7 +618,8 @@ class ArcherConnector(BaseConnector):
             results_filter_dict and results_filter_operator and results_filter_equality
         ):
             action_result.set_status(
-                phantom.APP_ERROR, "Need results filter json, results filter operator and results filter equality to filter the results"
+                phantom.APP_ERROR,
+                "Need results filter json, results filter operator and results filter equality to filter the results",
             )
             return phantom.APP_ERROR, param
 
@@ -597,7 +646,9 @@ class ArcherConnector(BaseConnector):
             return action_result.get_status()
 
         if (search_field_name or search_value) and not (search_field_name and search_value):
-            return action_result.set_status(phantom.APP_ERROR, "Need both the field name and the search value to search")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Need both the field name and the search value to search"
+            )
 
         status, parameter = self.validate_result_filters(action_result, param.copy())
 
@@ -609,7 +660,9 @@ class ArcherConnector(BaseConnector):
         results_filter_equality = parameter.get("results_filter_equality")
         records = []
 
-        self.proxy.excluded_fields = [x.lower().strip() for x in self.get_config().get("exclude_fields", "").split(",")]
+        self.proxy.excluded_fields = [
+            x.lower().strip() for x in self.get_config().get("exclude_fields", "").split(",")
+        ]
         num_iterations = max_count // self.LIST_TICKETS_PAGE_SIZE
         rem_count = max_count % self.LIST_TICKETS_PAGE_SIZE
         if rem_count != 0:
@@ -620,7 +673,9 @@ class ArcherConnector(BaseConnector):
             if rem_count != 0 and iter_count == num_iterations - 1:
                 records_req = rem_count
 
-            lst_records = self.proxy.find_records(app, search_field_name, search_value, max_count=records_req, page=page)
+            lst_records = self.proxy.find_records(
+                app, search_field_name, search_value, max_count=records_req, page=page
+            )
             num_records = len(lst_records)
 
             if lst_records:
@@ -634,7 +689,9 @@ class ArcherConnector(BaseConnector):
 
         self.save_progress("Filtering records...")
         if results_filter_dict:
-            filtered_records = self.filter_records(results_filter_dict, results_filter_operator, results_filter_equality, records)
+            filtered_records = self.filter_records(
+                results_filter_dict, results_filter_operator, results_filter_equality, records
+            )
         else:
             filtered_records = records
 
@@ -674,30 +731,41 @@ class ArcherConnector(BaseConnector):
                     attachment_data = file_object.read()
                     attachment_bytes = base64.encodebytes(attachment_data).decode("ascii")
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Unable to read the attachment from the SOAR vault")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Unable to read the attachment from the SOAR vault"
+                )
 
             data = {"AttachmentName": file_name, "AttachmentBytes": attachment_bytes}
             try:
                 response = None
-                response = archer_utils.ArcherAPISession._rest_call(self.proxy, endpoint, "post", data)
+                response = archer_utils.ArcherAPISession._rest_call(
+                    self.proxy, endpoint, "post", data
+                )
                 response = json.loads(response)
             except Exception as e:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    consts.ARCHER_ERR_ACTION_EXECUTION.format(self.get_action_identifier(), self._get_error_message_from_exception(e)),
+                    consts.ARCHER_ERR_ACTION_EXECUTION.format(
+                        self.get_action_identifier(), self._get_error_message_from_exception(e)
+                    ),
                 )
             if response["IsSuccessful"]:
                 action_result.add_data({"Attachment_ID": response["RequestedObject"]["Id"]})
                 action_result.set_status(phantom.APP_SUCCESS, "Attachment created successfully")
             else:
-                action_result.set_status(phantom.APP_ERROR, "Archer rejected the attachment request. Check required fields and permissions")
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Archer rejected the attachment request. Check required fields and permissions",
+                )
         except Exception as e:
             err = self._get_error_message_from_exception(e)
             action_result.set_status(phantom.APP_ERROR, f"Error: {err}")
 
         return action_result.get_status()
 
-    def filter_records(self, results_filter_dict, results_filter_operator, results_filter_equality, records):
+    def filter_records(
+        self, results_filter_dict, results_filter_operator, results_filter_equality, records
+    ):
         filtered_records = []
 
         if results_filter_operator == "and":
@@ -725,12 +793,20 @@ class ArcherConnector(BaseConnector):
                     for k, v in results_filter_dict.items():
                         try:
                             if results_filter_equality == "equals":
-                                if field["#text"] and field["@name"] == k and v.lower() == field["#text"].lower():
+                                if (
+                                    field["#text"]
+                                    and field["@name"] == k
+                                    and v.lower() == field["#text"].lower()
+                                ):
                                     filtered_records.append(record)
                                     next_record = True
                                     break
                             else:
-                                if field["#text"] and field["@name"] == k and v.lower() in field["#text"].lower():
+                                if (
+                                    field["#text"]
+                                    and field["@name"] == k
+                                    and v.lower() in field["#text"].lower()
+                                ):
                                     filtered_records.append(record)
                                     next_record = True
                                     break
@@ -774,7 +850,9 @@ class ArcherConnector(BaseConnector):
 
             self.save_progress("Filtering records...")
             if results_filter_dict:
-                filtered_records = self.filter_records(results_filter_dict, results_filter_operator, results_filter_equality, records)
+                filtered_records = self.filter_records(
+                    results_filter_dict, results_filter_operator, results_filter_equality, records
+                )
             else:
                 filtered_records = records
 
@@ -795,7 +873,10 @@ class ArcherConnector(BaseConnector):
                 action_result.update_summary({"pages_found": result_dict["page_count"]})
 
         except Exception as e:
-            action_result.set_status(phantom.APP_ERROR, f"Error handling get report action: {self._get_error_message_from_exception(e)}")
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Error handling get report action: {self._get_error_message_from_exception(e)}",
+            )
 
         return action_result.get_status()
 
@@ -813,18 +894,25 @@ class ArcherConnector(BaseConnector):
         groups = param.get("groups")
         content_id = param.get("content_id")
         if content_id:
-            status, content_id = self._validate_integer(action_result, content_id, "content_id", False)
+            status, content_id = self._validate_integer(
+                action_result, content_id, "content_id", False
+            )
             if phantom.is_fail(status):
                 return action_result.get_status()
         lid = self.proxy.get_levelId_for_app(application)
         if lid is None:
-            return action_result.set_status(phantom.APP_ERROR, f"Error: Could not identify application {application}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error: Could not identify application {application}"
+            )
 
         if not content_id:
             if name_field and name_value:
                 content_id = self.proxy.get_content_id(application, name_field, name_value)
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Either content ID or both name field and name value are mandatory")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Either content ID or both name field and name value are mandatory",
+                )
             if not content_id:
                 return action_result.set_status(
                     phantom.APP_ERROR,
@@ -832,7 +920,9 @@ class ArcherConnector(BaseConnector):
                 )
 
         if not users and not groups:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide either a users or groups.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide either a users or groups."
+            )
 
         action_result.update_summary({"content_id": content_id})
 
@@ -841,7 +931,9 @@ class ArcherConnector(BaseConnector):
         except (ValueError, TypeError):
             field_id = self.proxy.get_fieldId_for_content_and_name(content_id, field_id)
             if field_id is None:
-                return action_result.set_status(phantom.APP_ERROR, f"Can't resolve field for application {application}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Can't resolve field for application {application}"
+                )
 
         group_list_data = []
         user_list_data = []
@@ -865,7 +957,9 @@ class ArcherConnector(BaseConnector):
                 for value in temp_groups_list:
                     strip_group_value = value.strip()
                     if "" == strip_group_value:
-                        return action_result.set_status(phantom.APP_ERROR, "Please provide valid value of groups.")
+                        return action_result.set_status(
+                            phantom.APP_ERROR, "Please provide valid value of groups."
+                        )
                     group_list_data.append({"Id": strip_group_value})
                 field_def["Value"]["GroupList"] = group_list_data
 
@@ -874,24 +968,32 @@ class ArcherConnector(BaseConnector):
                 for value in temp_users_list:
                     strip_user_value = value.strip()
                     if "" == strip_user_value:
-                        return action_result.set_status(phantom.APP_ERROR, "Please provide valid value of users.")
+                        return action_result.set_status(
+                            phantom.APP_ERROR, "Please provide valid value of users."
+                        )
                     user_list_data.append({"Id": strip_user_value})
                 field_def["Value"]["UserList"] = user_list_data
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Error while parsing users/groups. {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error while parsing users/groups. {error_message}"
+            )
 
         self.debug_print("Submitting ticket assignment request to Archer")
 
         # make REST call
         try:
             response = None
-            response = archer_utils.ArcherAPISession._rest_call(self.proxy, consts.ARCHER_UPDATE_CONTENT_ENDPOINT, "put", assign_ticket_request)
+            response = archer_utils.ArcherAPISession._rest_call(
+                self.proxy, consts.ARCHER_UPDATE_CONTENT_ENDPOINT, "put", assign_ticket_request
+            )
             response = json.loads(response)
         except Exception as e:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                consts.ARCHER_ERR_ACTION_EXECUTION.format(self.get_action_identifier(), self._get_error_message_from_exception(e)),
+                consts.ARCHER_ERR_ACTION_EXECUTION.format(
+                    self.get_action_identifier(), self._get_error_message_from_exception(e)
+                ),
             )
 
         try:
@@ -899,7 +1001,9 @@ class ArcherConnector(BaseConnector):
                 action_result.add_data(response)
                 action_result.set_status(phantom.APP_SUCCESS, "Groups/Users successfully assigned")
             else:
-                action_result.set_status(phantom.APP_ERROR, "Action failed. Groups/Users not assigned.")
+                action_result.set_status(
+                    phantom.APP_ERROR, "Action failed. Groups/Users not assigned."
+                )
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             action_result.set_status(phantom.APP_ERROR, f"Action failed. {error_message}")
@@ -919,19 +1023,26 @@ class ArcherConnector(BaseConnector):
         name_value = param.get("name_value")
         content_id = param.get("content_id")
         if content_id:
-            status, content_id = self._validate_integer(action_result, content_id, "content_id", False)
+            status, content_id = self._validate_integer(
+                action_result, content_id, "content_id", False
+            )
             if phantom.is_fail(status):
                 return action_result.get_status()
         lid = self.proxy.get_levelId_for_app(application)
 
         if lid is None:
-            return action_result.set_status(phantom.APP_ERROR, f"Error: Could not identify application {application}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error: Could not identify application {application}"
+            )
 
         if not content_id:
             if name_field and name_value:
                 content_id = self.proxy.get_content_id(application, name_field, name_value)
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Either content ID or both name field and name value are mandatory")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Either content ID or both name field and name value are mandatory",
+                )
             if not content_id:
                 return action_result.set_status(
                     phantom.APP_ERROR,
@@ -945,7 +1056,9 @@ class ArcherConnector(BaseConnector):
         except (ValueError, TypeError):
             field_id = self.proxy.get_fieldId_for_content_and_name(content_id, "Security Alerts")
             if field_id is None:
-                return action_result.set_status(phantom.APP_ERROR, f"Can't resolve field for application {application}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Can't resolve field for application {application}"
+                )
 
         fields = {}
         field_def = {}
@@ -965,7 +1078,9 @@ class ArcherConnector(BaseConnector):
             record = security_alerts["Record"]
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            self.debug_print(f"Error while getting any existing security alerts in security incident. {error_message}")
+            self.debug_print(
+                f"Error while getting any existing security alerts in security incident. {error_message}"
+            )
 
         # If there are any existing security alerts in the incident, add them to the beginning of the list of alerts to add. If not, skip.
         if record:
@@ -991,20 +1106,28 @@ class ArcherConnector(BaseConnector):
         # make REST call
         try:
             response = None
-            response = archer_utils.ArcherAPISession._rest_call(self.proxy, consts.ARCHER_UPDATE_CONTENT_ENDPOINT, "put", sec_alert_request)
+            response = archer_utils.ArcherAPISession._rest_call(
+                self.proxy, consts.ARCHER_UPDATE_CONTENT_ENDPOINT, "put", sec_alert_request
+            )
             response = json.loads(response)
         except Exception as e:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                consts.ARCHER_ERR_ACTION_EXECUTION.format(self.get_action_identifier(), self._get_error_message_from_exception(e)),
+                consts.ARCHER_ERR_ACTION_EXECUTION.format(
+                    self.get_action_identifier(), self._get_error_message_from_exception(e)
+                ),
             )
 
         try:
             if response["IsSuccessful"]:
                 action_result.add_data(response)
-                action_result.set_status(phantom.APP_SUCCESS, "Alert successfully attached to Incident")
+                action_result.set_status(
+                    phantom.APP_SUCCESS, "Alert successfully attached to Incident"
+                )
             else:
-                action_result.set_status(phantom.APP_ERROR, "Action failed. Alert not attached to Incident.")
+                action_result.set_status(
+                    phantom.APP_ERROR, "Action failed. Alert not attached to Incident."
+                )
         except Exception as e:
             error = self._get_error_message_from_exception(e)
             action_result.set_status(phantom.APP_ERROR, error)
@@ -1059,7 +1182,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -1092,7 +1217,9 @@ if __name__ == "__main__":
             headers["Referer"] = BaseConnector._get_phantom_base_url() + "login"
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=consts.DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url, verify=verify, data=data, headers=headers, timeout=consts.DEFAULT_TIMEOUT
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to authenticate to Splunk SOAR for standalone testing")

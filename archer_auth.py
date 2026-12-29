@@ -73,8 +73,15 @@ class ArcherAuth:
                 raise ArcherConfigurationError("Personal access token is required")
         else:
             username, password = config.get("username"), config.get("password")
-            if not isinstance(username, str) or not username.strip() or not isinstance(password, str) or not password:
-                raise ArcherConfigurationError("Username and password are required for username/password authentication")
+            if (
+                not isinstance(username, str)
+                or not username.strip()
+                or not isinstance(password, str)
+                or not password
+            ):
+                raise ArcherConfigurationError(
+                    "Username and password are required for username/password authentication"
+                )
 
     @property
     def is_pat(self):
@@ -97,4 +104,6 @@ class ArcherAuth:
             return ArcherAuthenticationError(
                 "PAT authentication was rejected by Archer. Verify the configured token and its expiration or revocation status"
             )
-        return ArcherAuthenticationError("Archer session authentication failed. Verify the asset credentials")
+        return ArcherAuthenticationError(
+            "Archer session authentication failed. Verify the asset credentials"
+        )

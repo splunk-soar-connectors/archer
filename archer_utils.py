@@ -28,7 +28,12 @@ from bs4 import UnicodeDammit
 from lxml import etree
 
 import archer_consts as consts
-from archer_auth import ArcherAPIError, ArcherPermissionError, controlled_error_message, request_failure_reason
+from archer_auth import (
+    ArcherAPIError,
+    ArcherPermissionError,
+    controlled_error_message,
+    request_failure_reason,
+)
 from archer_soap import ArcherSOAP
 
 
@@ -126,15 +131,20 @@ class ArcherAPISession:
 
     def get_token(self):
         if self.auth.is_pat:
-            raise ArcherAPIError("Password login is unavailable when PAT authentication is selected")
+            raise ArcherAPIError(
+                "Password login is unavailable when PAT authentication is selected"
+            )
         self.asoap._authenticate()
 
     def validate_pat_rest(self):
         applications = json.loads(self._rest_call("/api/core/system/application"))
         if not isinstance(applications, list) or any(
-            not isinstance(application, dict) or application.get("IsSuccessful") is not True for application in applications
+            not isinstance(application, dict) or application.get("IsSuccessful") is not True
+            for application in applications
         ):
-            raise ArcherAPIError("REST PAT validation failed: Archer did not return a successful application metadata response")
+            raise ArcherAPIError(
+                "REST PAT validation failed: Archer did not return a successful application metadata response"
+            )
 
     def _rest_call(self, ep, meth="get", data=None):
         url = f"{self.base_url}{ep}"
@@ -165,7 +175,9 @@ class ArcherAPISession:
             except requests.RequestException as e:
                 status_code = getattr(getattr(e, "response", None), "status_code", None)
                 status = f" (HTTP {status_code})" if status_code is not None else ""
-                raise ArcherAPIError(f"Archer REST request {request_failure_reason(e)}{status}") from None
+                raise ArcherAPIError(
+                    f"Archer REST request {request_failure_reason(e)}{status}"
+                ) from None
             self.get_token()
 
     @memoize
@@ -299,7 +311,9 @@ class ArcherAPISession:
             raise TypeError("Either content id or Tracking ID field and record name are required")
         match = re.fullmatch(r"\D*([0-9]+)\D*", str(field_value).strip())
         if not match:
-            raise ValueError("Tracking ID values must contain exactly one contiguous numeric identifier")
+            raise ValueError(
+                "Tracking ID values must contain exactly one contiguous numeric identifier"
+            )
         fv = int(match.group(1))
 
         records = self.asoap.find_records(modid, app, fid, field_name, fv, filter_type="numeric")
@@ -371,7 +385,9 @@ class ArcherAPISession:
         if refrecs:
             rec = [x["Id"] for x in refrecs if x["SequentialId"] == value]
             if len(rec) != 1:
-                W(f"Zero or multiple referenced records found by SeqId: {rec} in reference records: {refrecs}")
+                W(
+                    f"Zero or multiple referenced records found by SeqId: {rec} in reference records: {refrecs}"
+                )
                 with open("/tmp/this.json", "w") as of:
                     json.dump(refrecs, of)
             else:
@@ -394,7 +410,9 @@ class ArcherAPISession:
     @memoize
     def get_valueslist(self, vlid):
         """Returns the ValuesList with the give Id"""
-        j = json.loads(self._rest_call(f"/api/core/system/valueslistvalue/flat/valueslist/{vlid}", "get"))
+        j = json.loads(
+            self._rest_call(f"/api/core/system/valueslistvalue/flat/valueslist/{vlid}", "get")
+        )
         if "Message" in j:
             W("Archer returned an unsuccessful values-list response")
             return None
@@ -462,8 +480,15 @@ class ArcherAPISession:
 
         levelid = self.get_levelId_for_app(mid)
         q_fields = self.get_fields_for_level(levelid)
-        if not q_fields or type(q_fields) is not list or type(q_fields[0]) is not dict or "RequestedObject" not in q_fields[0]:
-            raise Exception(f'Could not find any fields for application "{app}". Please verify the application is correct.')
+        if (
+            not q_fields
+            or type(q_fields) is not list
+            or type(q_fields[0]) is not dict
+            or "RequestedObject" not in q_fields[0]
+        ):
+            raise Exception(
+                f'Could not find any fields for application "{app}". Please verify the application is correct.'
+            )
         fields = {}
         for f in q_fields:
             try:
@@ -476,13 +501,31 @@ class ArcherAPISession:
                 elif ftype not in self.BLACKLIST_TYPES:
                     fields[int(f["RequestedObject"]["Id"])] = f["RequestedObject"]["Name"]
                 else:
-                    W("unable to parse field {}, type {}: {}".format(f["RequestedObject"]["Name"], f["RequestedObject"]["Type"], json.dumps(f)))
+                    W(
+                        "unable to parse field {}, type {}: {}".format(
+                            f["RequestedObject"]["Name"],
+                            f["RequestedObject"]["Type"],
+                            json.dumps(f),
+                        )
+                    )
             except Exception as e:
                 err = self._get_error_message_from_exception(e)
                 W(f"Failed to parse: {f}: {err}")
         return fields
 
-    def get_records(self, app, field_name, value, max_count, mid, fid, fields, comparison=None, sort=None, page=1):
+    def get_records(
+        self,
+        app,
+        field_name,
+        value,
+        max_count,
+        mid,
+        fid,
+        fields,
+        comparison=None,
+        sort=None,
+        page=1,
+    ):
         records = []
 
         num_iterations = max_count // 1000
@@ -552,11 +595,15 @@ class ArcherAPISession:
                     raise ArcherAPIError(f"Archer search field lookup failed. {reason}") from None
                 self._get_error_message_from_exception(error)
         if has_search_filter and not fid:
-            raise ArcherAPIError("The requested search field was not found in the Archer application")
+            raise ArcherAPIError(
+                "The requested search field was not found in the Archer application"
+            )
         mid = self.get_moduleid(app)
         fields = self._get_field_id_map(app)
 
-        records = self.get_records(app, field_name, value, max_count, mid, fid, fields, comparison, sort, page)
+        records = self.get_records(
+            app, field_name, value, max_count, mid, fid, fields, comparison, sort, page
+        )
         if not records:
             return records
 
@@ -657,13 +704,23 @@ class ArcherAPISession:
 
         levelid = self.get_levelId_for_app(moduleId)
         q_fields = self.get_fields_for_level(levelid)
-        if not q_fields or type(q_fields) is not list or type(q_fields[0]) is not dict or "RequestedObject" not in q_fields[0]:
-            raise Exception(f'Could not find any fields for application "{app}". Please verify the application is correct.')
+        if (
+            not q_fields
+            or type(q_fields) is not list
+            or type(q_fields[0]) is not dict
+            or "RequestedObject" not in q_fields[0]
+        ):
+            raise Exception(
+                f'Could not find any fields for application "{app}". Please verify the application is correct.'
+            )
         field_data = {}
         for f in q_fields:
             try:
                 ftype = int(f["RequestedObject"]["Type"])
-                field_data[f["RequestedObject"]["Name"]] = {"id": int(f["RequestedObject"]["Id"]), "type": ftype}
+                field_data[f["RequestedObject"]["Name"]] = {
+                    "id": int(f["RequestedObject"]["Id"]),
+                    "type": ftype,
+                }
             except Exception as e:
                 err = self._get_error_message_from_exception(e)
                 W(f"Failed to parse: {f}: {err}")
@@ -752,7 +809,12 @@ class ArcherAPISession:
         """Returns the report with the given guid."""
 
         # Initialize result dictionary
-        result_dict = {"status": "failed", "message": "Failed - default message", "page_count": 0, "records": []}
+        result_dict = {
+            "status": "failed",
+            "message": "Failed - default message",
+            "page_count": 0,
+            "records": [],
+        }
 
         # Initialize the current count of records
         total_count = 0
@@ -770,7 +832,9 @@ class ArcherAPISession:
                     data = data_dict["result"]
 
                 except Exception as e:
-                    result_dict["message"] = f"Failed to get saved report page {page_number}: {controlled_error_message(e)}"
+                    result_dict["message"] = (
+                        f"Failed to get saved report page {page_number}: {controlled_error_message(e)}"
+                    )
                     return result_dict
 
                 # Try to parse current report page from xml to a dictionary
@@ -780,7 +844,9 @@ class ArcherAPISession:
                     else:
                         raw_dict = xmltodict.parse(data) or {}
                 except Exception:
-                    result_dict["message"] = f"Archer returned invalid report data on page {page_number}"
+                    result_dict["message"] = (
+                        f"Archer returned invalid report data on page {page_number}"
+                    )
                     return result_dict
 
                 # Try to get tickets/records from current report page
@@ -803,19 +869,27 @@ class ArcherAPISession:
                         return result_dict
 
                 except Exception:
-                    result_dict["message"] = f"Archer returned an unexpected record structure on report page {page_number}"
+                    result_dict["message"] = (
+                        f"Archer returned an unexpected record structure on report page {page_number}"
+                    )
                     return result_dict
 
                 # Try to get field definitions for current report page
                 try:
-                    field_defs = raw_dict["Records"]["Metadata"]["FieldDefinitions"]["FieldDefinition"]
+                    field_defs = raw_dict["Records"]["Metadata"]["FieldDefinitions"][
+                        "FieldDefinition"
+                    ]
 
                 except Exception:
-                    result_dict["message"] = f"Archer returned incomplete field definitions on report page {page_number}"
+                    result_dict["message"] = (
+                        f"Archer returned incomplete field definitions on report page {page_number}"
+                    )
                     return result_dict
 
                 # Merge the field definitions with the record/ticket data for the current report page
-                merge_dict = self.merge_field_defs(field_defs, raw_records, max_count, total_count, page_number)
+                merge_dict = self.merge_field_defs(
+                    field_defs, raw_records, max_count, total_count, page_number
+                )
                 result_dict["records"].extend(merge_dict["records"])
                 total_count = len(result_dict["records"])
                 if merge_dict["status"] == "max records reached":
@@ -880,7 +954,9 @@ class ArcherAPISession:
                             if value_list:
                                 if isinstance(value_list, dict):
                                     value_list = [value_list]
-                                value_list = set([self.process_user_multivalue(x) for x in value_list])
+                                value_list = set(
+                                    [self.process_user_multivalue(x) for x in value_list]
+                                )
                                 v = field.get("@value")
                                 if v:
                                     value_list.add(v)
@@ -897,7 +973,9 @@ class ArcherAPISession:
 
                 # If none of the name fields were merged, return fail
                 if valid_name_count < 1:
-                    merge_dict["message"] = "Failed to merge any field name(s). Check Archer report configuration"
+                    merge_dict["message"] = (
+                        "Failed to merge any field name(s). Check Archer report configuration"
+                    )
                     return merge_dict
 
                 # Append merged record to the results record dictionary
@@ -915,7 +993,9 @@ class ArcherAPISession:
             return merge_dict
 
         except Exception:
-            merge_dict["message"] = f"Archer returned data that could not be processed on report page {page_number}"
+            merge_dict["message"] = (
+                f"Archer returned data that could not be processed on report page {page_number}"
+            )
             return merge_dict
 
     def process_user_multivalue(self, x):

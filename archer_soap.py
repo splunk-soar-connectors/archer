@@ -90,7 +90,9 @@ def read_bounded_response(response):
 
 
 class ArcherSOAP:
-    def __init__(self, host, username, password, instance, verify_cert=True, usersDomain=None, conn_obj=None):
+    def __init__(
+        self, host, username, password, instance, verify_cert=True, usersDomain=None, conn_obj=None
+    ):
         self.base_uri = host + "/ws"
         self.username = username
         self.password = password
@@ -104,7 +106,9 @@ class ArcherSOAP:
 
     def _authenticate(self):
         if self.auth.is_pat:
-            raise ArcherAPIError("Password login is unavailable when PAT authentication is selected")
+            raise ArcherAPIError(
+                "Password login is unavailable when PAT authentication is selected"
+            )
         doc, body = self._generate_xml_stub()
 
         if self.users_domain:
@@ -128,7 +132,9 @@ class ArcherSOAP:
 
     def _domain_user_authenticate(self):
         if self.auth.is_pat:
-            raise ArcherAPIError("Password login is unavailable when PAT authentication is selected")
+            raise ArcherAPIError(
+                "Password login is unavailable when PAT authentication is selected"
+            )
         doc, body = self._generate_xml_stub()
 
         n = etree.SubElement(body, "CreateDomainUserSessionFromInstance", nsmap=ARCHER_MAP)
@@ -184,7 +190,10 @@ class ArcherSOAP:
         u.text = username
         resp_doc = self._do_request(self.base_uri + "/accesscontrol.asmx", doc)
         resp_root = resp_doc.getroot()
-        result = resp_root.xpath("/soap:Envelope/soap:Body/dummy:LookupUserIdResponse/dummy:LookupUserIdResult", namespaces=ALL_NS_MAP)
+        result = resp_root.xpath(
+            "/soap:Envelope/soap:Body/dummy:LookupUserIdResponse/dummy:LookupUserIdResult",
+            namespaces=ALL_NS_MAP,
+        )
         if result:
             return int(result[0].text)
         return
@@ -201,14 +210,26 @@ class ArcherSOAP:
         resp_doc = self._do_request(self.base_uri + "/accesscontrol.asmx", doc)
         resp_root = resp_doc.getroot()
         result = resp_root.xpath(
-            "/soap:Envelope/soap:Body/dummy:LookupDomainUserIdResponse/dummy:LookupDomainUserIdResult", namespaces=ALL_NS_MAP
+            "/soap:Envelope/soap:Body/dummy:LookupDomainUserIdResponse/dummy:LookupDomainUserIdResult",
+            namespaces=ALL_NS_MAP,
         )
         if result:
             return int(result[0].text)
         return
 
     def find_records(
-        self, mod_id, mod_name, key_id, key_name, value, filter_type="text", max_count=1000, fields=None, comparison="Equals", sort=None, page=1
+        self,
+        mod_id,
+        mod_name,
+        key_id,
+        key_name,
+        value,
+        filter_type="text",
+        max_count=1000,
+        fields=None,
+        comparison="Equals",
+        sort=None,
+        page=1,
     ):
         if fields is None:
             fields = {key_id: key_name}
@@ -229,7 +250,10 @@ class ArcherSOAP:
         for field_id, field_name in list(fields.items()):
             df = etree.SubElement(dfs, "DisplayField")
             df.text = str(field_id)
-            df.set("name", UnicodeDammit(field_name).unicode_markup.encode("ascii", "xmlcharrefreplace"))
+            df.set(
+                "name",
+                UnicodeDammit(field_name).unicode_markup.encode("ascii", "xmlcharrefreplace"),
+            )
 
         cr = etree.SubElement(sr, "Criteria")
         if not comparison:
@@ -270,7 +294,10 @@ class ArcherSOAP:
         resp_doc = self._do_request(self.base_uri + "/search.asmx", doc)
 
         resp_root = resp_doc.getroot()
-        result = resp_root.xpath("/soap:Envelope/soap:Body/dummy:ExecuteSearchResponse/dummy:ExecuteSearchResult", namespaces=ALL_NS_MAP)
+        result = resp_root.xpath(
+            "/soap:Envelope/soap:Body/dummy:ExecuteSearchResponse/dummy:ExecuteSearchResult",
+            namespaces=ALL_NS_MAP,
+        )
 
         if not result:
             return []
@@ -279,7 +306,9 @@ class ArcherSOAP:
             search_result = parse_untrusted_xml(result[0].text)
         except etree.XMLSyntaxError as error:
             line, column = error.position
-            raise ArcherAPIError(f"Archer ExecuteSearch returned invalid result XML at line {line}, column {column}") from None
+            raise ArcherAPIError(
+                f"Archer ExecuteSearch returned invalid result XML at line {line}, column {column}"
+            ) from None
         return search_result.xpath("/Records/Record")
 
     def get_record(self, content_id, module_id):
@@ -293,7 +322,10 @@ class ArcherSOAP:
         ci.text = str(content_id)
         resp_doc = self._do_request(self.base_uri + "/record.asmx", doc)
         resp_root = resp_doc.getroot()
-        rec_xml = resp_root.xpath("/soap:Envelope/soap:Body/dummy:GetRecordByIdResponse/dummy:GetRecordByIdResult", namespaces=ALL_NS_MAP)
+        rec_xml = resp_root.xpath(
+            "/soap:Envelope/soap:Body/dummy:GetRecordByIdResponse/dummy:GetRecordByIdResult",
+            namespaces=ALL_NS_MAP,
+        )
 
         return rec_xml[0].text
 
@@ -382,7 +414,9 @@ class ArcherSOAP:
         for field in fields:
             fn = type_formatter_map.get(field["type"])
             if not fn:
-                raise ValueError(f"Unsupported Archer field type {field['type']} for field {field['id']}")
+                raise ValueError(
+                    f"Unsupported Archer field type {field['type']} for field {field['id']}"
+                )
             fn(field, r)
 
         fv.text = etree.tostring(update_doc, pretty_print=True)
@@ -390,7 +424,10 @@ class ArcherSOAP:
         resp_doc = self._do_request(self.base_uri + "/record.asmx", doc)
 
         resp_root = resp_doc.getroot()
-        result = resp_root.xpath("/soap:Envelope/soap:Body/dummy:UpdateRecordResponse/dummy:UpdateRecordResult", namespaces=ALL_NS_MAP)
+        result = resp_root.xpath(
+            "/soap:Envelope/soap:Body/dummy:UpdateRecordResponse/dummy:UpdateRecordResult",
+            namespaces=ALL_NS_MAP,
+        )
         if result and len(result) > 0:
             try:
                 return int(result[0].text)
@@ -414,7 +451,9 @@ class ArcherSOAP:
         for field in fields:
             fn = type_formatter_map.get(field["type"])
             if not fn:
-                raise ValueError(f"Unsupported Archer field type {field['type']} for field {field['id']}")
+                raise ValueError(
+                    f"Unsupported Archer field type {field['type']} for field {field['id']}"
+                )
             fn(field, r)
 
         fv.text = etree.tostring(update_doc, pretty_print=True)
@@ -422,7 +461,10 @@ class ArcherSOAP:
         resp_doc = self._do_request(self.base_uri + "/record.asmx", doc)
 
         resp_root = resp_doc.getroot()
-        result = resp_root.xpath("/soap:Envelope/soap:Body/dummy:CreateRecordResponse/dummy:CreateRecordResult", namespaces=ALL_NS_MAP)
+        result = resp_root.xpath(
+            "/soap:Envelope/soap:Body/dummy:CreateRecordResponse/dummy:CreateRecordResult",
+            namespaces=ALL_NS_MAP,
+        )
         if result and len(result) > 0:
             try:
                 return int(result[0].text)
@@ -448,7 +490,8 @@ class ArcherSOAP:
         resp_doc = self._do_request(self.base_uri + "/search.asmx", doc)
         resp_root = resp_doc.getroot()
         rec_xml = resp_root.xpath(
-            "/soap:Envelope/soap:Body/dummy:SearchRecordsByReportResponse/dummy:SearchRecordsByReportResult", namespaces=ALL_NS_MAP
+            "/soap:Envelope/soap:Body/dummy:SearchRecordsByReportResponse/dummy:SearchRecordsByReportResult",
+            namespaces=ALL_NS_MAP,
         )
 
         if len(rec_xml) > 0:
@@ -463,7 +506,9 @@ class ArcherSOAP:
         etree.SubElement(lookup, "keyword").text = "__splunk_soar_pat_connectivity_probe__"
         response = self._do_request(self.base_uri + "/accesscontrol.asmx", doc)
         if not response.xpath(archer_consts.ARCHER_XPATH_GROUP_OTHER, namespaces=ALL_NS_MAP):
-            raise ArcherAPIError("SOAP PAT validation failed: Archer did not return a LookupGroup result")
+            raise ArcherAPIError(
+                "SOAP PAT validation failed: Archer did not return a LookupGroup result"
+            )
 
     def _do_request(self, uri, doc, method="post"):
         if method != "post":
@@ -495,11 +540,18 @@ class ArcherSOAP:
                 finally:
                     response.close()
             except requests.RequestException as e:
-                status = f" (HTTP {e.response.status_code})" if getattr(e, "response", None) is not None else ""
-                raise ArcherAPIError(f"Archer SOAP {api_tag} request {request_failure_reason(e)}{status}") from None
+                status = (
+                    f" (HTTP {e.response.status_code})"
+                    if getattr(e, "response", None) is not None
+                    else ""
+                )
+                raise ArcherAPIError(
+                    f"Archer SOAP {api_tag} request {request_failure_reason(e)}{status}"
+                ) from None
 
             invalid_session = any(
-                message.lower().encode() in response_body.lower() for message in archer_consts.ARCHER_INVALID_SESSION_TOKEN_MSG
+                message.lower().encode() in response_body.lower()
+                for message in archer_consts.ARCHER_INVALID_SESSION_TOKEN_MSG
             )
             if response.status_code == 403:
                 raise ArcherPermissionError(archer_consts.ARCHER_PERMISSION_ERROR)
@@ -514,7 +566,9 @@ class ArcherSOAP:
             try:
                 response_doc = parse_untrusted_xml(response_body)
             except (etree.LxmlError, ValueError):
-                raise ArcherAPIError(f"Archer returned invalid SOAP data for {api_tag} (HTTP {response.status_code})") from None
+                raise ArcherAPIError(
+                    f"Archer returned invalid SOAP data for {api_tag} (HTTP {response.status_code})"
+                ) from None
             faults = response_doc.xpath("//*[local-name()='Fault']")
             if faults:
                 raise ArcherAPIError(
@@ -523,6 +577,12 @@ class ArcherSOAP:
             try:
                 response.raise_for_status()
             except requests.RequestException as e:
-                status = f" (HTTP {e.response.status_code})" if getattr(e, "response", None) is not None else ""
-                raise ArcherAPIError(f"Archer SOAP {api_tag} request {request_failure_reason(e)}{status}") from None
+                status = (
+                    f" (HTTP {e.response.status_code})"
+                    if getattr(e, "response", None) is not None
+                    else ""
+                )
+                raise ArcherAPIError(
+                    f"Archer SOAP {api_tag} request {request_failure_reason(e)}{status}"
+                ) from None
             return response_doc
