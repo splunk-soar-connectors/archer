@@ -863,10 +863,7 @@ class ArcherConnector(BaseConnector):
                 action_result.update_summary({"records_found": len(filtered_records)})
                 action_result.update_summary({"pages_found": result_dict["page_count"]})
             else:
-                if results_filter_dict:
-                    filter_msg = " with results filter json"
-                else:
-                    filter_msg = ""
+                filter_msg = " with results filter json" if results_filter_dict else ""
 
                 action_result.set_status(phantom.APP_SUCCESS, f"Found no tickets{filter_msg}")
                 action_result.update_summary({"records_found": 0})
