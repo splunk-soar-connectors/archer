@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 4.2.1 <br>
 Product Vendor: RSA <br>
 Product Name: Archer GRC <br>
-Minimum Product Version: 6.2.1
+Minimum Product Version: 7.0.0
 
 This app implements ticket management actions on RSA Archer GRC
 

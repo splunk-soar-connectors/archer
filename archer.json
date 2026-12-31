@@ -23,9 +23,9 @@
     "product_vendor": "RSA",
     "product_name": "Archer GRC",
     "product_version_regex": ".*",
-    "min_phantom_version": "6.2.1",
+    "min_phantom_version": "7.0.0",
     "fips_compliant": true,
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "logo": "logo_rsa.svg",
     "logo_dark": "logo_rsa_dark.svg",
     "configuration": {
@@ -2254,15 +2254,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "lxml",
-                "input_file": "wheels/py39/lxml-6.1.0-cp39-cp39-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl",
-                "input_file_aarch64": "wheels/py39/lxml-6.1.0-cp39-cp39-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl"
-            }
-        ]
-    },
     "pip313_dependencies": {
         "wheel": [
             {
