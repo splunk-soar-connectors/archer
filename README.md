@@ -1,7 +1,7 @@
 # RSA Archer
 
 Publisher: Splunk <br>
-Connector Version: 4.2.1 <br>
+Connector Version: 4.2.2 <br>
 Product Vendor: RSA <br>
 Product Name: Archer GRC <br>
 Minimum Product Version: 7.0.0
