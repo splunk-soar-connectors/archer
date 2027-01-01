@@ -854,7 +854,7 @@ class ArcherAPISession:
                     try:
                         raw_records = raw_dict["Records"]["Record"]
                         num_raw_records = len(raw_records)
-                    except:
+                    except BaseException:
                         num_raw_records = 0
 
                     # If no report records were found in the current

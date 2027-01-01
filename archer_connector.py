@@ -463,7 +463,7 @@ class ArcherConnector(BaseConnector):
         try:
             if str(cid) and not str(cid) == "None" and (not str(cid).isdigit() or str(cid) == "0"):
                 raise ValueError
-        except:
+        except BaseException:
             return action_result.set_status(phantom.APP_ERROR, "Please provide a valid content ID")
         if fid and not value:
             return action_result.set_status(
@@ -514,7 +514,7 @@ class ArcherConnector(BaseConnector):
         try:
             if str(cid) and not str(cid) == "None" and (not str(cid).isdigit() or str(cid) == "0"):
                 raise ValueError
-        except:
+        except BaseException:
             return action_result.set_status(phantom.APP_ERROR, "Please provide a valid content ID")
 
         if not cid:
@@ -559,7 +559,7 @@ class ArcherConnector(BaseConnector):
                         phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)
                     ), None
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, consts.ARCHER_ERR_VALID_INTEGER.format(key)
                 ), None

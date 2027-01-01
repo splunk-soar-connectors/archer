@@ -334,7 +334,7 @@ class ArcherSOAP:
         # Try the original code to set the field value, if it fails let the library have a go at it, if that also fails, the action will fail
         try:
             f.set("value", str(field["value"]))
-        except:
+        except BaseException:
             f.set("value", field["value"])
 
         f.set("id", str(field["id"]))
@@ -430,7 +430,7 @@ class ArcherSOAP:
         if result and len(result) > 0:
             try:
                 return int(result[0].text)
-            except:
+            except BaseException:
                 pass
         return False
 
@@ -467,7 +467,7 @@ class ArcherSOAP:
         if result and len(result) > 0:
             try:
                 return int(result[0].text)
-            except:
+            except BaseException:
                 pass
         return False
 
