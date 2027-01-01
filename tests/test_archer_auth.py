@@ -1,4 +1,4 @@
-# File: test_archer_auth.py
+# This source file is test_archer_auth.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

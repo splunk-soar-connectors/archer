@@ -1,4 +1,4 @@
-# File: archer_views.py
+# This source file is archer_views.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

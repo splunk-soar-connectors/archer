@@ -1,4 +1,4 @@
-# File: phantom_utils.py
+# This source file is phantom_utils.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

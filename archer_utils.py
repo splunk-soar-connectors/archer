@@ -1,4 +1,4 @@
-# File: archer_utils.py
+# This source file is archer_utils.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -380,7 +380,6 @@ class ArcherAPISession:
         except (ValueError, TypeError):
             W(f"Cross-reference values must be integers: {value}")
             return None
-        # refrecs = self.get_referenced_records(fld.get('ReferencedFieldId'))
         refrecs = self.get_referenced_records(fld.get("Id"))
         if refrecs:
             rec = [x["Id"] for x in refrecs if x["SequentialId"] == value]
